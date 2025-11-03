@@ -1,0 +1,62 @@
+# TaliOnTheWave Deployment Configuration
+# This file contains all deployment-related configurations
+
+project:
+  name: "TaliOnTheWave"
+  code_repository: "c:/programming/sparkco/TaliOnTheWave"
+  github_owner: "amos-sparkco"
+  github_repo: "TaliOnTheWave"
+  registry: "ghcr.io"
+
+environments:
+  production:
+    name: "production"
+    branch: "main"
+    tag: "latest"
+    domain: "talionthewave.com"
+    ports:
+      frontend: 8080
+      backend: 3000
+    compose_file: "docker-compose.production.yml"
+    
+  staging:
+    name: "staging"
+    branch: "develop"
+    tag: "staging"
+    domain: "staging.talionthewave.com"
+    ports:
+      frontend: 8081
+      backend: 3001
+    compose_file: "docker-compose.staging.yml"
+    
+  development:
+    name: "development"
+    branch: "feature/*"
+    tag: "dev"
+    domain: "dev.talionthewave.com"
+    ports:
+      frontend: 8082
+      backend: 3002
+    compose_file: "docker-compose.development.yml"
+
+# Server configurations
+servers:
+  droplet:
+    host: "your-droplet-ip"
+    user: "root"
+    ssh_key: "~/.ssh/id_rsa"
+    deployment_path: "/opt/talionthewave"
+
+# Docker settings
+docker:
+  network_name: "tali-network"
+  volumes:
+    - "mongodb_data"
+    - "nginx_logs"
+    - "app_logs"
+
+# Monitoring
+monitoring:
+  enabled: true
+  health_check_interval: "30s"
+  log_rotation: "7d"

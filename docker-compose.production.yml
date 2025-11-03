@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ${TALI_CODE_PATH}/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - NODE_ENV=production
+      - VUE_APP_API_URL=${API_URL}
+    volumes:
+      - ./ssl-certs:/etc/nginx/ssl:ro
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - tali-network
+
+  backend:
+    build:
+      context: ${TALI_CODE_PATH}/backend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - MONGODB_URI=${MONGODB_URI}
+      - JWT_SECRET=${JWT_SECRET}
+      - EMAIL_USER=${EMAIL_USER}
+      - EMAIL_PASS=${EMAIL_PASS}
+      - SMS_API_KEY=${SMS_API_KEY}
+      - MARINE_WEATHER_API_KEY=${MARINE_WEATHER_API_KEY}
+      - REDIS_URL=${REDIS_URL}
+    volumes:
+      - backend-data:/app/data
+    restart: unless-stopped
+    networks:
+      - tali-network
+    depends_on:
+      - mongodb
+      - redis
+
+  mongodb:
+    image: mongo:latest
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
+      - MONGO_INITDB_DATABASE=${MONGO_DB_NAME}
+    volumes:
+      - mongodb-data:/data/db
+      - ./mongodb-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "27017:27017"
+    restart: unless-stopped
+    networks:
+      - tali-network
+
+  redis:
+    image: redis:alpine
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    networks:
+      - tali-network
+
+volumes:
+  mongodb-data:
+  redis-data:
+  backend-data:
+
+networks:
+  tali-network:
+    driver: bridge

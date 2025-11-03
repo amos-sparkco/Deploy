@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ${TALI_CODE_PATH}/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    environment:
+      - NODE_ENV=staging
+      - VUE_APP_API_URL=${STAGING_API_URL}
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - tali-staging-network
+
+  backend:
+    build:
+      context: ${TALI_CODE_PATH}/backend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=staging
+      - PORT=3000
+      - MONGODB_URI=${STAGING_MONGODB_URI}
+      - JWT_SECRET=${STAGING_JWT_SECRET}
+      - EMAIL_USER=${EMAIL_USER}
+      - EMAIL_PASS=${EMAIL_PASS}
+      - SMS_API_KEY=${SMS_API_KEY}
+      - MARINE_WEATHER_API_KEY=${MARINE_WEATHER_API_KEY}
+      - REDIS_URL=${STAGING_REDIS_URL}
+    volumes:
+      - backend-staging-data:/app/data
+    restart: unless-stopped
+    networks:
+      - tali-staging-network
+    depends_on:
+      - mongodb
+      - redis
+
+  mongodb:
+    image: mongo:latest
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${STAGING_MONGO_ROOT_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${STAGING_MONGO_ROOT_PASSWORD}
+      - MONGO_INITDB_DATABASE=${STAGING_MONGO_DB_NAME}
+    volumes:
+      - mongodb-staging-data:/data/db
+    ports:
+      - "27019:27017"
+    restart: unless-stopped
+    networks:
+      - tali-staging-network
+
+  redis:
+    image: redis:alpine
+    command: redis-server --appendonly yes --requirepass ${STAGING_REDIS_PASSWORD}
+    volumes:
+      - redis-staging-data:/data
+    ports:
+      - "6380:6379"
+    restart: unless-stopped
+    networks:
+      - tali-staging-network
+
+volumes:
+  mongodb-staging-data:
+  redis-staging-data:
+  backend-staging-data:
+
+networks:
+  tali-staging-network:
+    driver: bridge

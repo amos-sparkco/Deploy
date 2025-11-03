@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ${TALI_CODE_PATH}/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    environment:
+      - NODE_ENV=development
+      - VUE_APP_API_URL=http://localhost:3000
+    volumes:
+      - ${TALI_CODE_PATH}/frontend/src:/app/src:ro
+    depends_on:
+      - backend
+    networks:
+      - tali-dev-network
+
+  backend:
+    build:
+      context: ${TALI_CODE_PATH}/backend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - MONGODB_URI=mongodb://dev_user:dev_pass@mongodb:27017/tali_dev
+      - JWT_SECRET=dev_jwt_secret_key
+      - EMAIL_USER=${EMAIL_USER}
+      - EMAIL_PASS=${EMAIL_PASS}
+      - SMS_API_KEY=${SMS_API_KEY}
+      - MARINE_WEATHER_API_KEY=${MARINE_WEATHER_API_KEY}
+    volumes:
+      - ${TALI_CODE_PATH}/backend:/app:ro
+      - /app/node_modules
+    networks:
+      - tali-dev-network
+    depends_on:
+      - mongodb
+
+  mongodb:
+    image: mongo:latest
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=dev_user
+      - MONGO_INITDB_ROOT_PASSWORD=dev_pass
+      - MONGO_INITDB_DATABASE=tali_dev
+    volumes:
+      - mongodb-dev-data:/data/db
+    ports:
+      - "27018:27017"
+    networks:
+      - tali-dev-network
+
+volumes:
+  mongodb-dev-data:
+
+networks:
+  tali-dev-network:
+    driver: bridge
